@@ -29,6 +29,8 @@
 
 GitHub Release 不等于 npm/dshmarket 已发布；后者仍需 npm 账号认证。
 
+> npm registry 提示：无作用域的 `dsh-helm@0.0.1` 目前由其他维护者持有（`dushaobindoudou`），因此本项目不能直接覆盖该包。若要发布到 npm/dshmarket，需要先解决包名转移，或由项目维护者决定采用可验证归属的 scoped 包名。
+
 ```bash
 npm run plugin:verify
 pnpm run plugin:pack
