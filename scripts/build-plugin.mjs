@@ -70,8 +70,10 @@ const stat = fs.statSync(outfile);
 console.log(`[plugin:build] 已生成 ${path.relative(root, outfile)}（${(stat.size / 1024).toFixed(1)} KiB）`);
 
 if (doPack) {
+  const artifactsDir = path.join(root, 'artifacts');
+  fs.mkdirSync(artifactsDir, { recursive: true });
   console.log('[plugin:build] npm pack（plugins/dsh-helm）…');
-  run('npm', ['pack', '--pack-destination', path.join(root, 'artifacts')], path.join(root, 'plugins', 'dsh-helm'));
+  run('npm', ['pack', '--pack-destination', artifactsDir], path.join(root, 'plugins', 'dsh-helm'));
 }
 
 console.log('[plugin:build] 完成。');
