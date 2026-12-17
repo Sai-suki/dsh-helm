@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="dsh-helm">
+  <defs>
+    <linearGradient id="helm-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0f172a"/>
+      <stop offset="100%" stop-color="#1e3a8a"/>
+    </linearGradient>
+  </defs>
+  <rect width="128" height="128" rx="28" fill="url(#helm-bg)"/>
+  <circle cx="64" cy="66" r="30" fill="none" stroke="#e2e8f0" stroke-width="6"/>
+  <circle cx="64" cy="66" r="8" fill="#38bdf8"/>
+  <g stroke="#e2e8f0" stroke-width="6" stroke-linecap="round">
+    <path d="M64 36V26"/>
+    <path d="M64 96V106"/>
+    <path d="M34 66H24"/>
+    <path d="M94 66H104"/>
+    <path d="M43 45l-7-7"/>
+    <path d="M85 45l7-7"/>
+    <path d="M43 87l-7 7"/>
+    <path d="M85 87l7 7"/>
+  </g>
+</svg>

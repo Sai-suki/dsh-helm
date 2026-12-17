@@ -1,0 +1,48 @@
+{
+  "name": "dsh-helm",
+  "version": "0.1.0",
+  "description": "掌舵（Helm）远程控制插件：把 DSH 电脑端接入自托管 relay，供 iOS App 配对与远程操作。",
+  "license": "MIT",
+  "type": "module",
+  "main": "./host.js",
+  "exports": {
+    ".": "./host.js",
+    "./host": "./host.js"
+  },
+  "files": [
+    "host.js",
+    "cordis.patch.yml",
+    "icon.svg",
+    "README.md",
+    "LICENSE"
+  ],
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "deepseek-harness",
+    "remote",
+    "ios"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Sai-suki/dsh-helm.git"
+  },
+  "homepage": "https://github.com/Sai-suki/dsh-helm#readme",
+  "bugs": {
+    "url": "https://github.com/Sai-suki/dsh-helm/issues"
+  },
+  "engines": {
+    "node": ">=22",
+    "dsh": ">=0.2.1-rc.2"
+  },
+  "dsh": {
+    "manifestVersion": 1,
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "dependencies": {
+    "ws": "^8.18.0",
+    "zod": "^3.24.1"
+  }
+}

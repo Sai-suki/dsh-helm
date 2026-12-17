@@ -1,0 +1,15 @@
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+*.sqlite
+*.sqlite3
+*.db
+.env
+.env.*
+!.env.example
+!.env.deploy.example
+data/
+artifacts/
+.DS_Store
+*.log

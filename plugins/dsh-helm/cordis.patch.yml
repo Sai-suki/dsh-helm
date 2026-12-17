@@ -1,0 +1,9 @@
+- insert:
+    - id: dsh-helm-daemon
+      name: dsh-helm
+      config:
+        relayUrl: ""
+        enrollToken: ""
+        computerName: ""
+        credentialsPath: ""
+        autoStart: false
