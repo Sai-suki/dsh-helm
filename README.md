@@ -1,0 +1,55 @@
+# dsh-helm（掌舵）
+
+掌舵是 DeepSeek Harness（DSH）的开源远程控制插件与自托管接入层。它把指定电脑上的真实 DSH 会话安全接到由你控制的 relay，让上的掌舵 App 可以查看任务、追加指令、停止运行并回答公开 CLI 支持的问题。
+
+本仓库只包含 DSH 插件、电脑端接入程序、共享协议、自托管 relay 和测试；不包含商业 iOS App 源码。
+
+## 能力
+
+- 真实 DSH CLI 驱动：读取工作区与会话、创建与发送、followup/steer、取消运行。
+- 已验证的结构化问题回答：单选、多选、文本与跳过。
+- 一次性配对码与短期票据；原生 access token 和单次轮换 refresh token。
+- 配对、兑换、刷新等敏感接口具有界限流。
+- 命令结果持久化、幂等重试、断线 uncertain 状态，不伪造电脑确认。
+- 明确隐藏未获得公开 CLI 回执的能力，例如会话删除与会话自定义标题。
+- 插件包自包含 `host.js`，发布包只依赖 `ws` 与 `zod`。
+
+## 安装插件（发布到 npm 后）
+
+插件包名：`dsh-helm`
+
+发布后可在 DSH 插件市场搜索 `dsh-helm` 或关键词 `deepseek-harness remote`。本地开发包可用：
+
+```bash
+npm run plugin:verify
+pnpm run plugin:pack
+```
+
+生成的 `artifacts/dsh-helm-0.1.0.tgz` 可交给 DSH 插件加载器或 npm 发布流程。不要只执行 `npm install dsh-helm` 就假定 DSH 已经自动启用插件；是否自动登记取决于 DSH 版本的插件加载方式。
+
+## 配置
+
+先自行部署 relay，再配置 `relayUrl`、一次性 `enrollToken`、电脑名与可选凭据路径。详细字段见 [插件 README](./plugins/dsh-helm/README.md)。
+
+无需服务器地址的本地构建与验证：
+
+```bash
+corepack enable
+pnpm install
+pnpm run typecheck
+pnpm run build
+pnpm run test
+pnpm run plugin:verify
+```
+
+## 安全边界
+
+- 不包含任何真实服务器地址、账号、密钥或用户会话。
+- 只通过公开 DSH CLI 与正式插件接口工作。
+- 不读取或修改 Harness 私有数据库。
+- 不实现没有公开回执的会话删除操作。
+- 自托管部署必须使用 HTTPS，并替换示例中的全部凭据。
+
+## 协议与致谢
+
+项目使用 MIT License。DSH 是 DeepSeek Harness 的缩写；本项目不是 DeepSeek 官方产品。
