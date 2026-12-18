@@ -4,6 +4,12 @@
 
 本仓库只包含 DSH 插件、电脑端接入程序、共享协议、自托管 relay 和测试；不包含商业 iOS App 源码。
 
+## 界面预览
+
+| 首页与电脑状态 | 剧场角色卡/剧情卡 | 真机深色模式 |
+| --- | --- | --- |
+| ![首页](docs/screenshots/ios-home.png) | ![剧场](docs/screenshots/ios-theatre.png) | ![真机深色模式](docs/screenshots/ios-device-dark.png) |
+
 ## 能力
 
 - 真实 DSH CLI 驱动：读取工作区与会话、创建与发送、followup/steer、取消运行。
