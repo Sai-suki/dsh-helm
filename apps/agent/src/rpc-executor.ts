@@ -281,6 +281,11 @@ export class RpcExecutor {
           expectedSequence,
         });
       }
+      case 'create_workspace':
+        return this.driver.createWorkspace(
+          reader.requiredString('path'),
+          reader.requiredString('title'),
+        );
       case 'create_session': {
         const workspaceId = reader.requiredString('workspaceId');
         const prompt = reader.requiredString('prompt');

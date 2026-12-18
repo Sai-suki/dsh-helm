@@ -67,6 +67,7 @@ const WRITE_FAST_WINDOW_MS = 30_000;
 const MUTATING_ACTIONS = new Set([
   'sync',
   'send_message',
+  'create_workspace',
   'create_session',
   'cancel_run',
   'answer_questions',

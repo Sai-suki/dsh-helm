@@ -532,17 +532,22 @@ export class Runtime {
         typeof resultRecord?.sessionId === 'string' && resultRecord.sessionId.length > 0
           ? resultRecord.sessionId
           : undefined;
+      const createdWorkspaceId =
+        typeof resultRecord?.workspaceId === 'string' && resultRecord.workspaceId.length > 0
+          ? resultRecord.workspaceId
+          : undefined;
       const resultJson = sanitizeCommandResult(outcome.result);
       const timestamp = nowIso(this.now());
       this.db.run(
         `UPDATE commands
             SET session_id = COALESCE(?, session_id),
-                target_id = COALESCE(target_id, ?),
+                target_id = COALESCE(target_id, ?, ?),
                 result_json = ?,
                 updated_at = ?
           WHERE id = ? AND computer_id = ?`,
         createdSessionId ?? null,
         createdSessionId ?? null,
+        createdWorkspaceId ?? null,
         resultJson,
         timestamp,
         commandId,

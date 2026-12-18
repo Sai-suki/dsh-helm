@@ -122,6 +122,7 @@ test('health 与 listWorkspaces 映射字段并只调用预期参数', async () 
     capabilities: [
       'sessions.read',
       'workspaces.read',
+      'workspaces.create',
       'message.send',
       'session.create',
       'session.rename',
@@ -138,6 +139,42 @@ test('health 与 listWorkspaces 映射字段并只调用预期参数', async () 
   ]);
   assert.deepEqual(calls[2], ['workspaces']);
   assert.equal(calls.length, 3);
+});
+
+test('createWorkspace 调用真实 new-workspace 参数并解析工作区回执', async () => {
+  const { driver, calls } = makeDriver((args) => {
+    if (args[0] === 'new-workspace') {
+      return {
+        id: 'w-new',
+        path: '/repo/new',
+        title: '新项目',
+        created: true,
+      };
+    }
+    throw new Error(`unexpected command: ${args.join(' ')}`);
+  });
+
+  const receipt = await driver.createWorkspace('/repo//new', '新项目');
+  assert.deepEqual(receipt, {
+    action: 'create_workspace',
+    workspaceId: 'w-new',
+    acceptedAt: NOW,
+  });
+  assert.deepEqual(calls, [['new-workspace', '/repo/new', '--title', '新项目']]);
+
+  const beforeInvalid = calls.length;
+  await expectDriverError(
+    driver.createWorkspace('relative/path', '无效'),
+    'VALIDATION',
+  );
+  await expectDriverError(
+    driver.createWorkspace('/repo/../escape', '无效'),
+    'VALIDATION',
+  );
+  assert.equal(calls.length, beforeInvalid);
+
+  const missingId = makeDriver(() => ({ path: '/repo/new', title: '新项目' })).driver;
+  await expectDriverError(missingId.createWorkspace('/repo/new', '新项目'), 'DSH_UNSUPPORTED');
 });
 
 test('health 以 workspaces 成功为准，version 不支持时仍 ready 且不编造版本', async () => {
@@ -158,6 +195,7 @@ test('health 以 workspaces 成功为准，version 不支持时仍 ready 且不�
     capabilities: [
       'sessions.read',
       'workspaces.read',
+      'workspaces.create',
       'message.send',
       'session.create',
       'session.rename',

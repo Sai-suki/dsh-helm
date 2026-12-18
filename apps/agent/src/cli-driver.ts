@@ -1,9 +1,11 @@
 import { z } from 'zod';
+import { normalize } from 'node:path';
 import type { Id, SessionSummary, Workspace } from '@helm/shared';
 import {
   answerQuestionsInputSchema,
   cancelRunInputSchema,
   createSessionInputSchema,
+  createWorkspaceInputSchema,
   DshDriverError,
   idSchema,
   isDshDriverError,
@@ -58,6 +60,7 @@ const DEFAULT_CONFLICT_MESSAGE = '目标状态已变化，请刷新后重试';
 export const CLI_DSH_CAPABILITIES = [
   'sessions.read',
   'workspaces.read',
+  'workspaces.create',
   'message.send',
   'session.create',
   'session.rename',
@@ -600,6 +603,31 @@ export class CliDshDriver implements DshDriver {
   async listWorkspaces(): Promise<WorkspaceSnapshot[]> {
     const rows = await this.loadWorkspaces(true);
     return rows.map((row) => toPublicWorkspace(row));
+  }
+
+  async createWorkspace(path: string, title: string): Promise<CommandReceipt> {
+    const parsed = parseDriverInput(
+      createWorkspaceInputSchema,
+      { path, title },
+      'createWorkspace',
+    );
+    const raw = await this.runJson([
+      'new-workspace',
+      normalize(parsed.path),
+      '--title',
+      parsed.title,
+    ]);
+    const record = raw !== null && typeof raw === 'object' && !Array.isArray(raw)
+      ? raw as Record<string, unknown>
+      : undefined;
+    const workspaceId = typeof record?.id === 'string' ? record.id.trim() : '';
+    if (workspaceId.length === 0) unsupported('dsh new-workspace 回执缺少工作区 id');
+    this.workspaceCache = null;
+    return {
+      action: 'create_workspace',
+      workspaceId,
+      acceptedAt: this.clock(),
+    };
   }
 
   async listSessions(query?: ListSessionsQuery): Promise<SessionSummary[]> {

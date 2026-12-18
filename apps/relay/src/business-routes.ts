@@ -46,6 +46,13 @@ const createSessionSchema = z
   })
   .strict();
 
+const createWorkspaceSchema = z
+  .object({
+    path: z.string().trim().min(1).max(1024),
+    title: codePointString(MAX_TITLE_LENGTH),
+  })
+  .strict();
+
 const sendMessageSchema = z
   .object({
     clientMessageId: idSchema,
@@ -359,6 +366,30 @@ export function registerBusinessRoutes(app: FastifyInstance): void {
   app.get('/api/workspaces', async (request, reply) => {
     const principal = requireReadablePrincipal(request);
     return reply.send(runtime.readWorkspaces(principal.computer.id));
+  });
+
+  app.post('/api/workspaces', async (request, reply) => {
+    const principal = requireWritablePrincipal(request);
+    const idempotencyKey = requireIdempotencyKey(request);
+    requireOnline(principal);
+    const body = parseWithSchema(createWorkspaceSchema, request.body);
+    assertTitle(body.title);
+    const command = enqueueIdempotently({
+      db,
+      runtime,
+      principal,
+      request,
+      idempotencyKey,
+      spec: {
+        action: 'create_workspace',
+        clientMessageId: idempotencyKey,
+        payload: {
+          path: body.path,
+          title: body.title,
+        },
+      },
+    });
+    return reply.code(202).send(command);
   });
 
   app.get('/api/sessions', async (request, reply) => {

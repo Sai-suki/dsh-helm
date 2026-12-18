@@ -1,6 +1,6 @@
 {
   "name": "dsh-helm",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "掌舵（Helm）远程控制插件：把 DSH 电脑端接入自托管 relay，供 iOS App 配对与远程操作。",
   "license": "MIT",
   "type": "module",

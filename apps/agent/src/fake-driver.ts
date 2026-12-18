@@ -23,6 +23,7 @@ import {
   answerQuestionsInputSchema,
   cancelRunInputSchema,
   createSessionInputSchema,
+  createWorkspaceInputSchema,
   listSessionsQuerySchema,
   parseDriverInput,
   readSessionInputSchema,
@@ -138,6 +139,7 @@ export class FakeDshDriver implements DshDriver {
     at: string,
     fields: {
       sessionId?: Id;
+      workspaceId?: Id;
       runId?: Id;
       clientMessageId?: string;
       sequence?: number;
@@ -145,6 +147,7 @@ export class FakeDshDriver implements DshDriver {
   ): CommandReceipt {
     const receipt: CommandReceipt = { action, acceptedAt: at };
     if (fields.sessionId !== undefined) receipt.sessionId = fields.sessionId;
+    if (fields.workspaceId !== undefined) receipt.workspaceId = fields.workspaceId;
     if (fields.runId !== undefined) receipt.runId = fields.runId;
     if (fields.clientMessageId !== undefined) {
       receipt.clientMessageId = fields.clientMessageId;
@@ -279,6 +282,19 @@ export class FakeDshDriver implements DshDriver {
   async listWorkspaces(): Promise<Workspace[]> {
     this.consumeFailure();
     return [...this.workspaces.values()].map((workspace) => structuredClone(workspace));
+  }
+
+  async createWorkspace(path: string, title: string): Promise<CommandReceipt> {
+    this.consumeFailure();
+    const parsed = parseDriverInput(
+      createWorkspaceInputSchema,
+      { path, title },
+      'createWorkspace',
+    );
+    const workspaceId = this.nextId('workspace');
+    const at = this.now();
+    this.workspaces.set(workspaceId, { id: workspaceId, name: parsed.title });
+    return this.makeReceipt('create_workspace', at, { workspaceId });
   }
 
   async listSessions(query = {}): Promise<SessionSummary[]> {

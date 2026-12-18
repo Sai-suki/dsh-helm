@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { isAbsolute } from 'node:path';
 import {
   MESSAGE_MODES,
   validateMessageText,
@@ -259,6 +260,23 @@ export const createSessionInputSchema = z
   })
   .strict();
 
+export const createWorkspaceInputSchema = z
+  .object({
+    path: z
+      .string()
+      .trim()
+      .min(1, { message: '工作区路径不能为空' })
+      .max(1024, { message: '工作区路径过长' })
+      .refine((value) => !/[\0\r\n]/.test(value), { message: '工作区路径包含控制字符' })
+      .refine((value) => isAbsolute(value), { message: '工作区路径必须是电脑上的绝对路径' })
+      .refine(
+        (value) => !value.split(/[\\/]/).includes('..'),
+        { message: '工作区路径不能包含 ..' },
+      ),
+    title: sessionTitleSchema,
+  })
+  .strict();
+
 export const cancelRunInputSchema = z
   .object({
     runId: idSchema,
@@ -286,6 +304,7 @@ export type ListSessionsQuery = z.infer<typeof listSessionsQuerySchema>;
 export type ReadSessionInput = z.infer<typeof readSessionInputSchema>;
 export type SendMessageInput = z.infer<typeof sendMessageInputSchema>;
 export type CreateSessionInput = z.infer<typeof createSessionInputSchema>;
+export type CreateWorkspaceInput = z.infer<typeof createWorkspaceInputSchema>;
 export type CancelRunInput = z.infer<typeof cancelRunInputSchema>;
 export type QuestionAnswerInput = z.infer<typeof questionAnswerSchema>;
 export type QuestionAnswersInput = z.infer<typeof questionAnswersSchema>;
@@ -341,6 +360,7 @@ export type SessionSnapshot = SessionDetail;
 export interface CommandReceipt {
   action: AgentAction;
   sessionId?: Id;
+  workspaceId?: Id;
   runId?: Id;
   clientMessageId?: string;
   acceptedAt: IsoDateTime;
@@ -361,6 +381,8 @@ export interface DshDriver {
   health(): Promise<DshHealth>;
 
   listWorkspaces(): Promise<WorkspaceSnapshot[]>;
+
+  createWorkspace(path: string, title: string): Promise<CommandReceipt>;
 
   listSessions(query?: ListSessionsQuery): Promise<SessionSummary[]>;
 

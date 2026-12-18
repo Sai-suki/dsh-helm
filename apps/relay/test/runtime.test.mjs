@@ -458,6 +458,54 @@ test('mobile sync write forwards RPC and applies the agent result', async (t) =>
   assert.equal(fetched.json.state, 'applied');
 });
 
+test('create workspace forwards path/title and persists returned workspace id', async (t) => {
+  const { baseUrl, auth, agent, mobile } = await setupScenario(t);
+
+  const res = await http(baseUrl, '/api/workspaces', {
+    method: 'POST',
+    headers: writeHeaders(auth, { 'idempotency-key': 'workspace-key-1' }),
+    body: {
+      path: '/Users/demo/Projects/新产品',
+      title: '新产品',
+    },
+  });
+  assert.equal(res.status, 202);
+  const command = res.json;
+  assert.equal(command.action, 'create_workspace');
+
+  const rpc = await agent.waitFor(
+    (message) => message.type === 'rpc' && message.commandId === command.id,
+    { label: 'create workspace rpc' },
+  );
+  assert.equal(rpc.action, 'create_workspace');
+  assert.deepEqual(rpc.payload, {
+    path: '/Users/demo/Projects/新产品',
+    title: '新产品',
+  });
+
+  completeRpc(agent, rpc, {
+    action: 'create_workspace',
+    workspaceId: 'ws-created',
+    acceptedAt: '2026-01-01T00:00:00.000Z',
+  });
+  const updated = await mobile.waitFor(
+    (message) =>
+      message.type === 'command.updated' &&
+      message.command.id === command.id &&
+      message.command.state === 'applied',
+    { label: 'workspace command applied' },
+  );
+  assert.equal(updated.command.targetId, 'ws-created');
+  assert.equal(updated.command.result.workspaceId, 'ws-created');
+
+  const rejected = await http(baseUrl, '/api/workspaces', {
+    method: 'POST',
+    headers: writeHeaders(auth, { 'idempotency-key': 'workspace-key-2' }),
+    body: { path: '', title: '无效' },
+  });
+  assert.equal(rejected.status, 400);
+});
+
 test('message write forwards the exact rpc payload and persists applied state', async (t) => {
   const { baseUrl, auth, agent, mobile } = await setupScenario(t);
   await emitDetail(agent, mobile, 's1', 3, sessionDetail('s1', 3));

@@ -158,6 +158,7 @@ export const AGENT_ACTIONS = [
   'snapshot',
   'read_session',
   'send_message',
+  'create_workspace',
   'create_session',
   'cancel_run',
   'answer_questions',
@@ -312,6 +313,13 @@ export interface CreateSessionRequest {
   workspaceId: Id;
   title?: string;
   prompt: string;
+}
+
+export interface CreateWorkspaceRequest {
+  /** 电脑上的绝对目录路径；DSH 会创建并登记该目录。 */
+  path: string;
+  /** 工作区在 DSH 与掌舵中的显示名称。 */
+  title: string;
 }
 
 export interface SendMessageRequest {
@@ -523,6 +531,7 @@ export type AgentToRelayMessage =
 export const CAPABILITIES = {
   sessionsRead: 'sessions.read',
   workspacesRead: 'workspaces.read',
+  workspacesCreate: 'workspaces.create',
   messageSend: 'message.send',
   sessionCreate: 'session.create',
   /** Create a session with an explicit title in one step (NOT supported by real dsh CLI). */

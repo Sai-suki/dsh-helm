@@ -164,6 +164,7 @@ var AGENT_ACTIONS = [
   "snapshot",
   "read_session",
   "send_message",
+  "create_workspace",
   "create_session",
   "cancel_run",
   "answer_questions",
@@ -173,6 +174,7 @@ var MESSAGE_MODES = ["followup", "steer"];
 var CAPABILITIES = {
   sessionsRead: "sessions.read",
   workspacesRead: "workspaces.read",
+  workspacesCreate: "workspaces.create",
   messageSend: "message.send",
   sessionCreate: "session.create",
   /** Create a session with an explicit title in one step (NOT supported by real dsh CLI). */
@@ -227,6 +229,7 @@ function validateTitle(value) {
 
 // apps/agent/dist/driver.js
 import { z } from "zod";
+import { isAbsolute } from "node:path";
 var DSH_ERROR_CODES = [
   "DSH_UNAVAILABLE",
   "DSH_UNSUPPORTED",
@@ -366,6 +369,10 @@ var createSessionInputSchema = z.object({
   workspaceId: idSchema,
   prompt: messageTextSchema,
   title: sessionTitleSchema.optional()
+}).strict();
+var createWorkspaceInputSchema = z.object({
+  path: z.string().trim().min(1, { message: "\u5DE5\u4F5C\u533A\u8DEF\u5F84\u4E0D\u80FD\u4E3A\u7A7A" }).max(1024, { message: "\u5DE5\u4F5C\u533A\u8DEF\u5F84\u8FC7\u957F" }).refine((value) => !/[\0\r\n]/.test(value), { message: "\u5DE5\u4F5C\u533A\u8DEF\u5F84\u5305\u542B\u63A7\u5236\u5B57\u7B26" }).refine((value) => isAbsolute(value), { message: "\u5DE5\u4F5C\u533A\u8DEF\u5F84\u5FC5\u987B\u662F\u7535\u8111\u4E0A\u7684\u7EDD\u5BF9\u8DEF\u5F84" }).refine((value) => !value.split(/[\\/]/).includes(".."), { message: "\u5DE5\u4F5C\u533A\u8DEF\u5F84\u4E0D\u80FD\u5305\u542B .." }),
+  title: sessionTitleSchema
 }).strict();
 var cancelRunInputSchema = z.object({
   runId: idSchema,
@@ -607,6 +614,8 @@ var RpcExecutor = class {
           expectedSequence
         });
       }
+      case "create_workspace":
+        return this.driver.createWorkspace(reader.requiredString("path"), reader.requiredString("title"));
       case "create_session": {
         const workspaceId = reader.requiredString("workspaceId");
         const prompt = reader.requiredString("prompt");
@@ -638,6 +647,7 @@ var WRITE_FAST_WINDOW_MS = 3e4;
 var MUTATING_ACTIONS = /* @__PURE__ */ new Set([
   "sync",
   "send_message",
+  "create_workspace",
   "create_session",
   "cancel_run",
   "answer_questions",
@@ -1180,6 +1190,7 @@ var AgentDaemon = class {
 
 // apps/agent/dist/cli-driver.js
 import { z as z3 } from "zod";
+import { normalize } from "node:path";
 
 // apps/agent/dist/process-runner.js
 import { execFile } from "node:child_process";
@@ -1672,6 +1683,7 @@ var DEFAULT_CONFLICT_MESSAGE = "\u76EE\u6807\u72B6\u6001\u5DF2\u53D8\u5316\uFF0C
 var CLI_DSH_CAPABILITIES = [
   "sessions.read",
   "workspaces.read",
+  "workspaces.create",
   "message.send",
   "session.create",
   "session.rename",
@@ -2074,6 +2086,25 @@ ${helpOutput.stderr}`;
   async listWorkspaces() {
     const rows = await this.loadWorkspaces(true);
     return rows.map((row) => toPublicWorkspace(row));
+  }
+  async createWorkspace(path4, title) {
+    const parsed = parseDriverInput(createWorkspaceInputSchema, { path: path4, title }, "createWorkspace");
+    const raw = await this.runJson([
+      "new-workspace",
+      normalize(parsed.path),
+      "--title",
+      parsed.title
+    ]);
+    const record = raw !== null && typeof raw === "object" && !Array.isArray(raw) ? raw : void 0;
+    const workspaceId = typeof record?.id === "string" ? record.id.trim() : "";
+    if (workspaceId.length === 0)
+      unsupported2("dsh new-workspace \u56DE\u6267\u7F3A\u5C11\u5DE5\u4F5C\u533A id");
+    this.workspaceCache = null;
+    return {
+      action: "create_workspace",
+      workspaceId,
+      acceptedAt: this.clock()
+    };
   }
   async listSessions(query) {
     const parsedQuery = parseDriverInput(listSessionsQuerySchema, query ?? {}, "listSessions");
