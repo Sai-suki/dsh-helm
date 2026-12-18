@@ -26,12 +26,12 @@
 
 发布后可在 DSH 插件市场搜索 `dsh-helm` 或关键词 `deepseek-harness remote`。本地开发包可用：
 
-当前 `v0.1.0` 已通过 GitHub Release 提供可下载包与校验和：
+当前 `v0.1.1` 已通过 GitHub Release 提供可下载包与校验和：
 
-- [dsh-helm-0.1.0.tgz](https://github.com/Sai-suki/dsh-helm/releases/download/v0.1.0/dsh-helm-0.1.0.tgz)
-- [SHA-256 校验和](https://github.com/Sai-suki/dsh-helm/releases/download/v0.1.0/dsh-helm-0.1.0.tgz.sha256)
+- [dsh-helm-0.1.1.tgz](https://github.com/Sai-suki/dsh-helm/releases/download/v0.1.1/dsh-helm-0.1.1.tgz)
+- [SHA-256 校验和](https://github.com/Sai-suki/dsh-helm/releases/download/v0.1.1/dsh-helm-0.1.1.tgz.sha256)
 
-`v0.1.0` 的 SHA-256：`68c108cdab570be44aad0b451afd5fbfb22fc1636a3229e643013b9465ed2934`。
+`v0.1.1` 的 SHA-256：`12caea2aa73078896bac19d24a1455d173606116b9333cded26f7b475d900cbc`。
 
 GitHub Release 不等于 npm/dshmarket 已发布；后者仍需 npm 账号认证。
 
@@ -42,7 +42,7 @@ npm run plugin:verify
 pnpm run plugin:pack
 ```
 
-生成的 `artifacts/dsh-helm-0.1.0.tgz` 可交给 DSH 插件加载器或 npm 发布流程。不要只执行 `npm install dsh-helm` 就假定 DSH 已经自动启用插件；是否自动登记取决于 DSH 版本的插件加载方式。
+生成的 `artifacts/dsh-helm-0.1.1.tgz` 可交给 DSH 插件加载器或 npm 发布流程。不要只执行 `npm install dsh-helm` 就假定 DSH 已经自动启用插件；是否自动登记取决于 DSH 版本的插件加载方式。
 
 ## 配置
 

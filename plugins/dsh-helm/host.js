@@ -633,6 +633,16 @@ var INACTIVITY_MS = 45e3;
 var CLOSE_WAIT_MS = 1e3;
 var MAX_BACKOFF_EXPONENT = 8;
 var DEFAULT_POLL_MS = 2e3;
+var ACTIVE_POLL_MS = 300;
+var WRITE_FAST_WINDOW_MS = 3e4;
+var MUTATING_ACTIONS = /* @__PURE__ */ new Set([
+  "sync",
+  "send_message",
+  "create_session",
+  "cancel_run",
+  "answer_questions",
+  "rename_session"
+]);
 var DEFAULT_BACKOFF_BASE_MS = 1e3;
 var PROTOCOL_VERSION = "1";
 var TIMER_NAMES = ["poll", "handshake", "inactivity", "reconnect"];
@@ -711,6 +721,8 @@ var AgentDaemon = class {
   heart;
   lastWorkspaces = [];
   lastSessions = [];
+  fastPollUntil = 0;
+  sawActiveDuringFastPoll = false;
   constructor(options) {
     this.o = options;
     this.driver = options.driver;
@@ -1007,6 +1019,8 @@ var AgentDaemon = class {
     const requestId = typeof msg.requestId === "string" ? msg.requestId : "";
     const commandId = typeof msg.commandId === "string" ? msg.commandId : "";
     const request = msg;
+    if (MUTATING_ACTIONS.has(request.action))
+      this.expeditePolling();
     void this.executor.execute(request).then((result) => {
       if (!this.started || !this.ready || this.socket !== socket)
         return;
@@ -1023,6 +1037,15 @@ var AgentDaemon = class {
       };
       this.send(socket, failure);
     });
+  }
+  /** 写命令刚进入电脑端时立即拉一次状态，并在最多 30 秒内以 300ms 节奏等待回复。 */
+  expeditePolling() {
+    this.fastPollUntil = Date.now() + WRITE_FAST_WINDOW_MS;
+    this.sawActiveDuringFastPoll = false;
+    if (!this.started || !this.ready || this.socket === void 0 || this.polling)
+      return;
+    this.clear("poll");
+    void this.pollState();
   }
   async pollState() {
     if (!this.started || !this.ready || this.polling)
@@ -1072,7 +1095,16 @@ var AgentDaemon = class {
     } finally {
       this.polling = false;
       if (this.started && this.ready && this.socket === socket) {
-        this.arm("poll", this.pollMs, () => {
+        const hasActiveRun = this.lastSessions.some((session) => session.status === "running" || session.status === "waiting_input");
+        if (hasActiveRun)
+          this.sawActiveDuringFastPoll = true;
+        if (!hasActiveRun && this.sawActiveDuringFastPoll) {
+          this.fastPollUntil = 0;
+          this.sawActiveDuringFastPoll = false;
+        }
+        const fast = hasActiveRun || Date.now() < this.fastPollUntil;
+        const nextPollMs = fast ? Math.min(this.pollMs, ACTIVE_POLL_MS) : this.pollMs;
+        this.arm("poll", nextPollMs, () => {
           this.timers.delete("poll");
           void this.pollState();
         });

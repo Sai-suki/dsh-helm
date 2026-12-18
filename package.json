@@ -1,7 +1,7 @@
 {
   "name": "dsh-helm-workspace",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.1.1",
   "packageManager": "pnpm@11.25.0",
   "scripts": {
     "typecheck": "pnpm --filter @helm/shared run build && pnpm -r --if-present run typecheck",

@@ -62,6 +62,16 @@ const INACTIVITY_MS = 45_000;
 const CLOSE_WAIT_MS = 1_000;
 const MAX_BACKOFF_EXPONENT = 8;
 const DEFAULT_POLL_MS = 2_000;
+const ACTIVE_POLL_MS = 300;
+const WRITE_FAST_WINDOW_MS = 30_000;
+const MUTATING_ACTIONS = new Set([
+  'sync',
+  'send_message',
+  'create_session',
+  'cancel_run',
+  'answer_questions',
+  'rename_session',
+]);
 const DEFAULT_BACKOFF_BASE_MS = 1_000;
 const PROTOCOL_VERSION = '1';
 const TIMER_NAMES = ['poll', 'handshake', 'inactivity', 'reconnect'] as const;
@@ -147,6 +157,8 @@ export class AgentDaemon {
   private heart: Timer | undefined;
   private lastWorkspaces: Workspace[] = [];
   private lastSessions: SessionSummary[] = [];
+  private fastPollUntil = 0;
+  private sawActiveDuringFastPoll = false;
 
   constructor(options: AgentDaemonOptions) {
     this.o = options;
@@ -424,6 +436,7 @@ export class AgentDaemon {
     const requestId = typeof msg.requestId === 'string' ? msg.requestId : '';
     const commandId = typeof msg.commandId === 'string' ? msg.commandId : '';
     const request = msg as unknown as RpcRequest;
+    if (MUTATING_ACTIONS.has(request.action)) this.expeditePolling();
     void this.executor.execute(request).then((result) => {
       if (!this.started || !this.ready || this.socket !== socket) return;
       this.send(socket, result);
@@ -438,6 +451,15 @@ export class AgentDaemon {
       };
       this.send(socket, failure);
     });
+  }
+
+  /** 写命令刚进入电脑端时立即拉一次状态，并在最多 30 秒内以 300ms 节奏等待回复。 */
+  private expeditePolling(): void {
+    this.fastPollUntil = Date.now() + WRITE_FAST_WINDOW_MS;
+    this.sawActiveDuringFastPoll = false;
+    if (!this.started || !this.ready || this.socket === undefined || this.polling) return;
+    this.clear('poll');
+    void this.pollState();
   }
 
   private async pollState(): Promise<void> {
@@ -499,7 +521,19 @@ export class AgentDaemon {
     } finally {
       this.polling = false;
       if (this.started && this.ready && this.socket === socket) {
-        this.arm('poll', this.pollMs, () => {
+        // 模型运行期间用更密的轮询捕捉最终消息；空闲时维持较低频率。
+        const hasActiveRun = this.lastSessions.some((session) =>
+          session.status === 'running' ||
+          session.status === 'waiting_input',
+        );
+        if (hasActiveRun) this.sawActiveDuringFastPoll = true;
+        if (!hasActiveRun && this.sawActiveDuringFastPoll) {
+          this.fastPollUntil = 0;
+          this.sawActiveDuringFastPoll = false;
+        }
+        const fast = hasActiveRun || Date.now() < this.fastPollUntil;
+        const nextPollMs = fast ? Math.min(this.pollMs, ACTIVE_POLL_MS) : this.pollMs;
+        this.arm('poll', nextPollMs, () => {
           this.timers.delete('poll');
           void this.pollState();
         });
