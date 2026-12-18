@@ -13,6 +13,7 @@
 ## 能力
 
 - 真实 DSH CLI 驱动：读取工作区与会话、创建与发送、followup/steer、取消运行。
+- 通过 `dsh new-workspace` 在电脑上创建目录并登记新工作区。
 - 已验证的结构化问题回答：单选、多选、文本与跳过。
 - 一次性配对码与短期票据；原生 access token 和单次轮换 refresh token。
 - 配对、兑换、刷新等敏感接口具有界限流。
@@ -31,7 +32,7 @@
 - [dsh-helm-0.2.0.tgz](https://github.com/Sai-suki/dsh-helm/releases/download/v0.2.0/dsh-helm-0.2.0.tgz)
 - [SHA-256 校验和](https://github.com/Sai-suki/dsh-helm/releases/download/v0.2.0/dsh-helm-0.2.0.tgz.sha256)
 
-`v0.2.0` 的 SHA-256：`c541a6b20eee8cc29cecf2b93826cd166e282f4beac747ee2fd6271f05c311d3`。
+`v0.2.0` 的 SHA-256：`f6f7bc2707be2e788fe5bf7e6d7600f85e7524ae3502fa05cceb6e0643868874`。
 
 GitHub Release 不等于 npm/dshmarket 已发布；后者仍需 npm 账号认证。
 

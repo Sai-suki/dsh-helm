@@ -56,7 +56,7 @@ insert:
 
 ## 当前支持的操作与边界
 
-- 已实测能力：`sessions.read`、`workspaces.read`、`message.send`、`session.create`、`session.rename`、`run.cancel`、`questions.answer`（结构化回答，见 `docs/QUESTIONS_ANSWER_RECEIPT.md`）。
+- 已实测能力：`sessions.read`、`workspaces.read`、`workspaces.create`、`message.send`、`session.create`、`session.rename`、`run.cancel`、`questions.answer`（结构化回答，见 `docs/QUESTIONS_ANSWER_RECEIPT.md`）。
 - 明确不支持：`session.delete`（真实 `dsh` CLI 没有删除/归档命令，见 `docs/DELETE_SESSION_GAP.md`）、`session.create.title`（`dsh send --workspace` 不支持设置标题）。
 - 插件通过 hello 的 `unsupportedCapabilities` 声明这些限制，relay 会从 `/api/me` 的 `capabilities` 中剔除它们，手机端据此隐藏对应操作。
 
